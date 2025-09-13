@@ -27,9 +27,9 @@
 <body>
 <div class="container">
   <header>
-    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42'><rect rx='9' width='42' height='42' fill='%230fb5ff'/><text x='6' y='28' font-size='20' font-family='Arial' fill='white'>SIM</text></svg>" alt="logo" style="height:42px">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42'><rect rx='9' width='42' height='42' fill='%230fb5ff'/><text x='6' y='28' font-size='20' font-family[...]
     <div>
-      <h1>SIM Expiry Manager — Offline HTML</h1>
+      <h1>SIM Expiry Manager ï¿½ Offline HTML</h1>
       <div class="small">Enter a mobile number and it will show the expiry date. Data saved to localStorage in your browser.</div>
     </div>
   </header>
@@ -68,16 +68,16 @@
     <tbody></tbody>
   </table>
 
-  <div style="margin-top:12px" class="small muted">Notes: Works fully offline. Logos are stored as data URLs so opening in a new browser window/tab still shows them. Clearing browser storage will remove data.</div>
+  <div style="margin-top:12px" class="small muted">Notes: Works fully offline. Logos are stored as data URLs so opening in a new browser window/tab still shows them. Clearing browser storage will remo[...]
 </div>
 
 <script>
 const defaultLogos = {
-  Airtel: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23ff3b30'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>Airtel</text></svg>",
-  Jio: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23008ad8'/><text x='14' y='21' font-size='14' font-family='Arial' fill='white'>Jio</text></svg>",
-  BSNL: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%2307557a'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>BSNL</text></svg>",
-  Idea: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23f6c90e'/><text x='12' y='21' font-size='14' font-family='Arial' fill='black'>Idea</text></svg>",
-  Other: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%239ca3af'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>Other</text></svg>"
+  Airtel: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23ff3b30'/><text x='10' y='21' font-size='14' font-family='[...]
+  Jio: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23008ad8'/><text x='14' y='21' font-size='14' font-family='Ari[...]
+  BSNL: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%2307557a'/><text x='10' y='21' font-size='14' font-family='Ar[...]
+  Idea: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23f6c90e'/><text x='12' y='21' font-size='14' font-family='Ar[...]
+  Other: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%239ca3af'/><text x='10' y='21' font-size='14' font-family='A[...]
 };
 
 const storageKey = 'simData_v1';
@@ -215,7 +215,7 @@ document.getElementById('searchBtn').addEventListener('click', ()=>{
   const out = document.getElementById('searchResult');
   if(!found) { out.textContent = 'No record found for '+q; return; }
   const days = calcDaysLeft(found.expiry);
-  out.innerHTML = `${found.mobile} — Expiry: <strong>${found.expiry}</strong> (${days>=0? days+' day(s) left' : 'Expired'})`;
+  out.innerHTML = `${found.mobile} ï¿½ Expiry: <strong>${found.expiry}</strong> (${days>=0? days+' day(s) left' : 'Expired'})`;
 });
 
 document.getElementById('searchMobile').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('searchBtn').click(); }});
