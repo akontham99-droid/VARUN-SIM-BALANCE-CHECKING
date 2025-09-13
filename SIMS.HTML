@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SIM Expiry Manager (Offline)</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:18px;background:#f7fafc;color:#0f172a}
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;align-items:center;gap:14px}
+    h1{font-size:20px;margin:0}
+    form{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    input,select,button{padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;background:white}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
+    td.logo{width:72px}
+    img.logo{height:32px}
+    .small{font-size:13px;color:#475569}
+    .actions button{margin-right:6px}
+    .search-panel{display:flex;align-items:center;gap:8px;margin-top:8px}
+    .highlight{background:#fef3c7;padding:10px;border-radius:8px;margin-top:8px}
+    .muted{color:#64748b;font-size:13px}
+    .logo-upload{display:flex;gap:6px;align-items:center}
+    .warning{background:#fee2e2;color:#b91c1c;font-weight:bold;padding:4px 6px;border-radius:6px}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='42' height='42'><rect rx='9' width='42' height='42' fill='%230fb5ff'/><text x='6' y='28' font-size='20' font-family='Arial' fill='white'>SIM</text></svg>" alt="logo" style="height:42px">
+    <div>
+      <h1>SIM Expiry Manager — Offline HTML</h1>
+      <div class="small">Enter a mobile number and it will show the expiry date. Data saved to localStorage in your browser.</div>
+    </div>
+  </header>
+
+  <form id="entryForm" onsubmit="return false;">
+    <input id="mobile" placeholder="Mobile number (10 digits)" pattern="\d*" inputmode="numeric" required />
+    <select id="operator">
+      <option value="Airtel">Airtel</option>
+      <option value="Jio">Jio</option>
+      <option value="BSNL">BSNL</option>
+      <option value="Idea">Idea (Vi)</option>
+      <option value="Other">Other</option>
+    </select>
+    <input id="expiry" type="date" required />
+    <div class="logo-upload">
+      <label style="font-size:13px" class="small">Logo (optional)</label>
+      <input id="logoFile" type="file" accept="image/*" />
+    </div>
+    <button id="addBtn">Add / Update</button>
+    <button id="clearExpired">Remove Expired</button>
+    <button id="exportJSON">Export JSON</button>
+  </form>
+
+  <div class="search-panel">
+    <input id="searchMobile" placeholder="Search mobile number to show expiry" />
+    <button id="searchBtn">Show Expiry</button>
+    <div id="searchResult" class="muted"></div>
+  </div>
+
+  <div id="message" class="highlight" style="display:none"></div>
+
+  <table id="simTable">
+    <thead>
+      <tr><th>Logo</th><th>Mobile</th><th>Operator</th><th>Expiry</th><th>Days Left</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div style="margin-top:12px" class="small muted">Notes: Works fully offline. Logos are stored as data URLs so opening in a new browser window/tab still shows them. Clearing browser storage will remove data.</div>
+</div>
+
+<script>
+const defaultLogos = {
+  Airtel: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23ff3b30'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>Airtel</text></svg>",
+  Jio: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23008ad8'/><text x='14' y='21' font-size='14' font-family='Arial' fill='white'>Jio</text></svg>",
+  BSNL: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%2307557a'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>BSNL</text></svg>",
+  Idea: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%23f6c90e'/><text x='12' y='21' font-size='14' font-family='Arial' fill='black'>Idea</text></svg>",
+  Other: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect rx='6' width='64' height='32' fill='%239ca3af'/><text x='10' y='21' font-size='14' font-family='Arial' fill='white'>Other</text></svg>"
+};
+
+const storageKey = 'simData_v1';
+let simData = [];
+
+function loadData(){
+  const raw = localStorage.getItem(storageKey);
+  simData = raw ? JSON.parse(raw) : [];
+}
+function saveData(){ localStorage.setItem(storageKey, JSON.stringify(simData)); }
+
+function sendNotification(title, body){
+  if(Notification.permission === 'granted'){
+    new Notification(title, { body });
+  }
+}
+
+if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+  Notification.requestPermission();
+}
+
+function calcDaysLeft(isoDate){
+  if(!isoDate) return Infinity;
+  const now = new Date(); const end = new Date(isoDate+'T00:00:00');
+  const diff = Math.ceil((end - new Date(now.getFullYear(), now.getMonth(), now.getDate()))/ (1000*60*60*24));
+  return isFinite(diff)? diff : Infinity;
+}
+
+function renderTable(){
+  const tbody = document.querySelector('#simTable tbody');
+  tbody.innerHTML='';
+  simData.sort((a,b)=> a.mobile.localeCompare(b.mobile));
+  simData.forEach((row,idx)=>{
+    const tr = document.createElement('tr');
+    const logoTd = document.createElement('td'); logoTd.className='logo';
+    const img = document.createElement('img'); img.className='logo'; img.src = row.logoDataUrl || defaultLogos[row.operator] || defaultLogos.Other; img.alt='logo';
+    logoTd.appendChild(img);
+
+    const mobileTd = document.createElement('td'); mobileTd.textContent = row.mobile; mobileTd.contentEditable = true;
+    const opTd = document.createElement('td'); opTd.textContent = row.operator; opTd.contentEditable = true;
+    const expTd = document.createElement('td'); expTd.textContent = row.expiry; expTd.contentEditable = true;
+
+    const daysLeft = calcDaysLeft(row.expiry);
+    const dTd = document.createElement('td');
+    if(daysLeft < 0){
+      dTd.innerHTML = '<span class="warning">Expired</span>';
+    } else if(daysLeft <= 3){
+      dTd.innerHTML = '<span class="warning">'+daysLeft+' day(s)</span>';
+      sendNotification(row.mobile + ' expiring soon!', 'Expiry: '+row.expiry);
+    } else {
+      dTd.textContent = daysLeft + ' day(s)';
+    }
+
+    const actionsTd = document.createElement('td'); actionsTd.className='actions';
+    const saveBtn = document.createElement('button'); saveBtn.textContent='Save';
+    saveBtn.onclick = ()=>{
+      const newMobile = mobileTd.textContent.trim();
+      const newOp = opTd.textContent.trim() || 'Other';
+      const newExp = expTd.textContent.trim();
+      if(!/^\d{10}$/.test(newMobile)) { alert('Mobile must be 10 digits'); return; }
+      row.mobile = newMobile; row.operator = newOp; row.expiry = newExp;
+      saveData(); renderTable(); showMessage('Saved changes');
+    };
+    const delBtn = document.createElement('button'); delBtn.textContent='Delete';
+    delBtn.onclick = ()=>{ if(confirm('Delete entry for '+row.mobile+'?')){ simData.splice(idx,1); saveData(); renderTable(); }};
+    const uploadLogo = document.createElement('button'); uploadLogo.textContent='Upload Logo';
+    uploadLogo.onclick = ()=>{ const f = document.createElement('input'); f.type='file'; f.accept='image/*'; f.onchange = e=>{
+      const file = e.target.files[0]; if(!file) return; const r=new FileReader(); r.onload = ()=>{ row.logoDataUrl = r.result; saveData(); renderTable(); }; r.readAsDataURL(file);
+    }; f.click(); };
+
+    actionsTd.appendChild(saveBtn); actionsTd.appendChild(uploadLogo); actionsTd.appendChild(delBtn);
+
+    tr.appendChild(logoTd); tr.appendChild(mobileTd); tr.appendChild(opTd); tr.appendChild(expTd); tr.appendChild(dTd); tr.appendChild(actionsTd);
+    tbody.appendChild(tr);
+  });
+}
+
+function showMessage(txt){ const el = document.getElementById('message'); el.style.display='block'; el.textContent = txt; setTimeout(()=> el.style.display='none',2500); }
+
+function checkExpiries(){
+  simData.forEach(s=>{
+    const days = calcDaysLeft(s.expiry);
+    if(days >=0 && days <=3){
+      sendNotification(s.mobile + ' expiring soon!', 'Expiry: '+s.expiry);
+    }
+  });
+}
+
+// Initial load and automatic check
+loadData(); renderTable(); checkExpiries();
+
+// Optional: auto-check every 24 hours while page is open
+setInterval(checkExpiries, 24*60*60*1000);
+
+document.getElementById('addBtn').addEventListener('click', ()=>{
+  const mobile = document.getElementById('mobile').value.trim();
+  const operator = document.getElementById('operator').value;
+  const expiry = document.getElementById('expiry').value;
+  if(!/^\d{10}$/.test(mobile)) { alert('Enter a valid 10-digit mobile number'); return; }
+  if(!expiry){ alert('Pick an expiry date'); return; }
+  const fileInput = document.getElementById('logoFile');
+  const existingIndex = simData.findIndex(s=>s.mobile===mobile);
+
+  function commit(logoDataUrl){
+    const obj = {mobile, operator, expiry, logoDataUrl};
+    if(existingIndex>=0){ simData[existingIndex] = obj; } else { simData.push(obj); }
+    saveData(); renderTable(); checkExpiries(); showMessage('Added/Updated '+mobile);
+    document.getElementById('entryForm').reset();
+  }
+
+  if(fileInput.files && fileInput.files[0]){
+    const reader = new FileReader(); reader.onload = ()=> commit(reader.result); reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    commit(defaultLogos[operator] || defaultLogos.Other);
+  }
+});
+
+document.getElementById('clearExpired').addEventListener('click', ()=>{
+  if(!confirm('Remove entries whose expiry is before today?')) return;
+  const today = new Date().toISOString().slice(0,10);
+  simData = simData.filter(x=> x.expiry >= today);
+  saveData(); renderTable(); showMessage('Removed expired entries');
+});
+
+document.getElementById('exportJSON').addEventListener('click', ()=>{
+  const a = document.createElement('a');
+  const blob = new Blob([JSON.stringify(simData, null, 2)], {type:'application/json'});
+  a.href = URL.createObjectURL(blob); a.download = 'sim-data.json'; a.click();
+});
+
+document.getElementById('searchBtn').addEventListener('click', ()=>{
+  const q = document.getElementById('searchMobile').value.trim();
+  if(!/^\d{10}$/.test(q)){ document.getElementById('searchResult').textContent='Enter 10-digit mobile to search'; return; }
+  const found = simData.find(s=>s.mobile===q);
+  const out = document.getElementById('searchResult');
+  if(!found) { out.textContent = 'No record found for '+q; return; }
+  const days = calcDaysLeft(found.expiry);
+  out.innerHTML = `${found.mobile} — Expiry: <strong>${found.expiry}</strong> (${days>=0? days+' day(s) left' : 'Expired'})`;
+});
+
+document.getElementById('searchMobile').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('searchBtn').click(); }});
+</script>
+</body>
+</html>
